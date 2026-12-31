@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sembast/sembast.dart';
 
 import '../campos.dart';
+import 'ciclos.dart';
 import 'registro.dart';
 import 'remoto.dart';
 
@@ -36,6 +37,11 @@ class Diario extends ChangeNotifier {
   Map<String, Registro> get dias => Map.unmodifiable(_dias);
   EstadoSync get estado => _estado;
 
+  /// Por que o último envio falhou, quando o banco respondeu com um erro. Nulo
+  /// quando deu certo ou quando faltou conexão.
+  String? get recusa => _recusa;
+  String? _recusa;
+
   Registro dia(String chave) => _dias[chave] ?? Registro(data: chave);
 
   Future<void> carregar() async {
@@ -60,6 +66,37 @@ class Diario extends ChangeNotifier {
         campoNormal: true,
       }, agora: DateTime(hoje.year, hoje.month, hoje.day)),
     );
+  }
+
+  /// Marca uma menstruação antiga, do início ao fim. Dias já anotados ganham só
+  /// a menstruação; os outros ficam como "passado", sem mais nada informado.
+  Future<void> informarMenstruacao(DateTime inicio, DateTime fim) async {
+    for (var d = diaDe(inicio); !d.isAfter(diaDe(fim)); d = mais(d, 1)) {
+      final r = dia(chaveDoDia(d));
+      if (menstruou(r)) continue;
+      await _gravar(
+        r.com({
+          menstruacao.id: true,
+          'fluxo': null,
+        }, origem: r.registrado ? r.origem : 'passado'),
+      );
+    }
+  }
+
+  /// Só dias informados como menstruação antiga podem ser apagados por aqui.
+  bool podeApagar(Periodo p) => _diasDe(p).every((r) => r.passado);
+
+  Future<void> apagarMenstruacao(Periodo p) async {
+    for (final r in _diasDe(p).where((r) => r.passado).toList()) {
+      await _gravar(r.com({menstruacao.id: false}, origem: r.origem));
+    }
+  }
+
+  Iterable<Registro> _diasDe(Periodo p) sync* {
+    for (var d = p.inicio; !d.isAfter(p.fim); d = mais(d, 1)) {
+      final r = dia(chaveDoDia(d));
+      if (menstruou(r)) yield r;
+    }
   }
 
   Future<void> _gravar(Registro r) async {
@@ -109,8 +146,10 @@ class Diario extends ChangeNotifier {
             .record('ultimo_recebido')
             .put(_db, novos.last['recebido_em'] as String);
       }
+      _recusa = null;
       _atualizarEstado();
-    } catch (_) {
+    } catch (e) {
+      _recusa = motivoDaRecusa(e);
       _estado = EstadoSync.semConexao;
     }
     if (!_descartado) notifyListeners();

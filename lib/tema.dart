@@ -11,9 +11,11 @@ const coresDor = <Color>[
 
 const corLigado = Color(0xFF2ECC71);
 
-/// A gota que marca os dias de menstruação.
+/// Menstruação e ovulação, em toda a tela. O par foi conferido para daltonismo.
 Color corMenstruacao(Brightness b) =>
-    b == Brightness.light ? const Color(0xFFC62A47) : const Color(0xFFFF7088);
+    b == Brightness.light ? const Color(0xFFC62A47) : const Color(0xFFE8546C);
+Color corOvulacao(Brightness b) =>
+    b == Brightness.light ? const Color(0xFF2A78D6) : const Color(0xFF4A90E2);
 
 /// A partir desta largura o menu fica ao lado, e não embaixo.
 const larguraComputador = 900.0;

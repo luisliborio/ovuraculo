@@ -40,6 +40,24 @@
       });
     }
   </script>
+  <script>
+    // Ao voltar para o app, confere se saiu versão nova e, se saiu, recarrega.
+    // O app instalado no iPhone pode passar dias aberto sem recarregar sozinho.
+    {
+      const ver = async () => (await (await fetch('version.json', { cache: 'no-store' })).json()).version;
+      const aberta = document.documentElement.dataset.versao;
+      const conferir = async () => {
+        const nova = await ver().catch(() => aberta);
+        if (!aberta || nova === aberta || sessionStorage.recarregou === nova) return;
+        sessionStorage.recarregou = nova; // no máximo uma vez por versão
+        location.reload();
+      };
+      addEventListener('load', conferir);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) conferir();
+      });
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

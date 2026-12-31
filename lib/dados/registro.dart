@@ -34,6 +34,10 @@ class Registro {
         : v != c.padrao;
   });
 
+  /// Dia de uma menstruação antiga, informada só por início e fim: dele não se
+  /// sabe mais nada.
+  bool get passado => origem == 'passado';
+
   bool get tudoNormal => valores[campoNormal] == true && !temAnotacao;
   bool get registrado => valores[campoNormal] == true || temAnotacao;
 
@@ -49,10 +53,17 @@ class Registro {
 
   Object? operator [](String campo) => valores[campo];
 
-  Registro com(Map<String, Object?> novos, {DateTime? agora}) => Registro(
+  /// O dia com valores novos. Sem dizer a [origem], passa a ser um dia anotado
+  /// no registro diário.
+  Registro com(
+    Map<String, Object?> novos, {
+    DateTime? agora,
+    String origem = 'app',
+  }) => Registro(
     data: data,
     valores: {...valores, ...novos},
     atualizadoEm: (agora ?? DateTime.now()).toUtc(),
+    origem: origem,
     pendente: true,
   );
 

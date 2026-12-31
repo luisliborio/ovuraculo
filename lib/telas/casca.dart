@@ -2,11 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
+import '../dados/ciclos.dart';
 import '../dados/diario.dart';
 import '../dados/fabrica_io.dart'
     if (dart.library.js_interop) '../dados/fabrica_web.dart';
 import '../dados/remoto.dart';
 import '../tema.dart';
+import 'passadas.dart';
+import 'previsoes.dart';
 import 'registro.dart';
 
 /// Abre o diário de quem entrou e mostra as abas do app.
@@ -104,12 +107,23 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
       aoMudar: (i) => setState(() => _aba = i),
       child: switch (_aba) {
         0 => TelaRegistro(diario: diario),
-        1 => const _Previsoes(),
+        1 => ListenableBuilder(
+          listenable: diario,
+          builder: (context, _) => Previsoes(
+            registros: diario.dias.values,
+            hoje: diaDe(DateTime.now()),
+            aoInformar: () => _passadas(context, diario),
+          ),
+        ),
         _ => _Ajustes(diario: diario, aoSair: _sair),
       },
     );
   }
 }
+
+void _passadas(BuildContext context, Diario diario) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => TelaPassadas(diario: diario)));
 
 const _abas = [
   (Icons.edit_note, 'Registro'),
@@ -169,39 +183,6 @@ class MolduraDoApp extends StatelessWidget {
   }
 }
 
-class _Previsoes extends StatelessWidget {
-  const _Previsoes();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset('assets/ovo.png', width: 96, height: 112),
-            const SizedBox(height: 20),
-            Text(
-              'O oráculo ainda está se preparando',
-              style: t.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'As previsões chegam na próxima versão, e vão usar o que já '
-              'estiver registrado.',
-              style: t.bodyLarge,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _Ajustes extends StatelessWidget {
   const _Ajustes({required this.diario, required this.aoSair});
   final Diario diario;
@@ -233,6 +214,15 @@ class _Ajustes extends StatelessWidget {
                     icon: const Icon(Icons.sync),
                     onPressed: diario.sincronizar,
                   ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.history),
+                  title: const Text('Menstruações passadas'),
+                  subtitle: const Text(
+                    'Informe início e fim das anteriores ao app',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _passadas(context, diario),
                 ),
                 const Divider(),
                 ListTile(

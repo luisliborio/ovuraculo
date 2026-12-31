@@ -9,6 +9,16 @@ abstract class Remoto {
   Future<List<Map<String, dynamic>>> buscarDesde(String? desde);
 }
 
+/// Explica um erro que veio do banco; nulo se foi falta de conexão.
+String? motivoDaRecusa(Object e) => e is! PostgrestException
+    ? null
+    : switch (e.code) {
+        'PGRST205' ||
+        '42P01' => 'as tabelas não foram criadas (rode o SQL no Supabase)',
+        '42501' => 'sem permissão para gravar',
+        _ => 'erro ${e.code ?? 'desconhecido'}',
+      };
+
 class RemotoSupabase implements Remoto {
   RemotoSupabase(this._cliente);
   final SupabaseClient _cliente;

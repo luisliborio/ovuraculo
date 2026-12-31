@@ -25,6 +25,9 @@ class Ovuraculo extends StatelessWidget {
     return MaterialApp(
       title: 'Ovuráculo',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: tema(Brightness.light),
       darkTheme: tema(Brightness.dark),
       home: configurado ? const PortaDeEntrada() : const ConfigFaltando(),

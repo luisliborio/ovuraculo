@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ovuraculo/dados/ciclos.dart';
 import 'package:ovuraculo/dados/diario.dart';
 import 'package:ovuraculo/dados/registro.dart';
+import 'package:ovuraculo/dados/sintomas.dart';
 
 import 'remoto_falso.dart';
 
@@ -111,5 +113,43 @@ void main() {
     expect(Registro.doBanco(Map.of(r.paraBanco())).valores, r.valores);
     expect(Registro.doLocal(r.paraLocal()).pendente, isTrue);
     expect(r.maiorDor, 2);
+  });
+
+  group('menstruações passadas', () {
+    final inicio = DateTime(2026, 3, 2), fim = DateTime(2026, 3, 6);
+
+    test('só a menstruação fica conhecida, e apagar desfaz', () async {
+      await d.informarMenstruacao(inicio, fim);
+      final p = menstruacoes(d.dias.values).single;
+      expect(p.dias, 5);
+      expect(d.dia('2026-03-02').passado, isTrue);
+      expect(MapaDeSintomas(d.dias.values, [p]).vazio, isTrue);
+      expect(d.podeApagar(p), isTrue);
+      await d.apagarMenstruacao(p);
+      expect(menstruacoes(d.dias.values), isEmpty);
+      expect(d.dia('2026-03-02').registrado, isFalse);
+    });
+
+    test('não apaga o que foi anotado no registro diário', () async {
+      await d.alterar('2026-03-03', {'inchaco': true, 'dor_pelvica': 2});
+      await d.informarMenstruacao(inicio, fim);
+      final r = d.dia('2026-03-03');
+      expect(r['inchaco'], isTrue);
+      expect(r['menstruacao'], isTrue);
+      expect(r.passado, isFalse);
+      final p = menstruacoes(d.dias.values).single;
+      expect(d.podeApagar(p), isFalse);
+      // O dia anotado entra nos sintomas, como segundo dia do ciclo.
+      final mapa = MapaDeSintomas(d.dias.values, [p]);
+      expect(mapa.dias, [0, 1]);
+      expect(mapa.celula(0, 1)!.valor, 2);
+    });
+
+    test('anotar depois num dia passado vira registro completo', () async {
+      await d.informarMenstruacao(inicio, fim);
+      await d.alterar('2026-03-02', {'dor_menstruacao': 3});
+      expect(d.dia('2026-03-02').passado, isFalse);
+      expect(d.dia('2026-03-02')['menstruacao'], isTrue);
+    });
   });
 }

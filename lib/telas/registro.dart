@@ -6,24 +6,9 @@ import '../campos.dart';
 import '../dados/diario.dart';
 import '../dados/registro.dart';
 import '../tema.dart';
+import 'datas.dart';
 import 'escala.dart';
 import 'opcoes.dart';
-
-const _semana = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const _meses = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-];
 
 DateTime _mais(DateTime d, int dias) => DateTime(d.year, d.month, d.day + dias);
 
@@ -34,7 +19,7 @@ int _distancia(DateTime de, DateTime ate) => DateTime.utc(
   ate.day,
 ).difference(DateTime.utc(de.year, de.month, de.day)).inDays;
 
-String _diaSemana(DateTime d) => _semana[d.weekday % 7];
+String _diaSemana(DateTime d) => semana[d.weekday % 7];
 
 /// Tela de registro diário: uma tela só, com rolagem, cada toque já salvo.
 class TelaRegistro extends StatefulWidget {
@@ -488,7 +473,7 @@ class _Cabecalho extends StatelessWidget {
       _ => '${_diaSemana(dia)} ${dia.day}/${dia.month}',
     };
     final sub =
-        '${dif < 2 ? '${_diaSemana(dia)}, ' : ''}${dia.day} de ${_meses[dia.month - 1]}'
+        '${dif < 2 ? '${_diaSemana(dia)}, ' : ''}${dia.day} de ${meses[dia.month - 1]}'
         ' · ${registrado ? 'registrado' : 'não registrado'}';
     // Faixa de 7 dias terminando hoje, ou centrada no dia escolhido.
     final fim = dif >= 3 ? _mais(dia, 3) : hoje;
@@ -581,7 +566,7 @@ class _DiaDaSemana extends StatelessWidget {
       button: true,
       selected: selecionado,
       label:
-          '${dia.day} de ${_meses[dia.month - 1]}, '
+          '${dia.day} de ${meses[dia.month - 1]}, '
           '${registro.registrado ? 'registrado' : 'não registrado'}'
           '${dor == null ? '' : ', dor $dor'}${menstruada ? ', menstruação' : ''}',
       excludeSemantics: true,
@@ -660,7 +645,9 @@ class _IconeSync extends StatelessWidget {
       ),
       EstadoSync.semConexao => (
         Icons.cloud_off_outlined,
-        'Sem conexão: salvo no aparelho, envio depois',
+        diario.recusa == null
+            ? 'Sem conexão: salvo no aparelho, envio depois'
+            : 'Salvo no aparelho, mas o banco recusou: ${diario.recusa}',
       ),
     };
     return IconButton(
@@ -685,9 +672,21 @@ class _Texto extends StatefulWidget {
   State<_Texto> createState() => _TextoState();
 }
 
-class _TextoState extends State<_Texto> {
+class _TextoState extends State<_Texto> with WidgetsBindingObserver {
   late final _ctrl = TextEditingController(text: widget.valor);
   Timer? _espera;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Ao sair do app o texto é salvo na hora, sem esperar a pausa.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _salvar();
+  }
 
   @override
   void didUpdateWidget(_Texto old) {
@@ -700,6 +699,7 @@ class _TextoState extends State<_Texto> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     // Fora da montagem da tela, que não pode ser avisada agora.
     if (_mudou) {
       final texto = _ctrl.text, salvar = widget.aoAlterar;

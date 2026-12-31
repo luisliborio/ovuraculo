@@ -8,6 +8,7 @@ import '../dados/registro.dart';
 import '../dados/sintomas.dart';
 import '../tema.dart';
 import 'datas.dart';
+import 'tabela.dart';
 
 String _pct(double p) =>
     p > 0 && p < .01 ? 'menos de 1%' : '${(p * 100).round()}%';
@@ -21,9 +22,11 @@ class Previsoes extends StatelessWidget {
     required this.registros,
     required this.hoje,
     this.aoInformar,
+    this.mostrarObs = true,
   });
   final Iterable<Registro> registros;
   final DateTime hoje;
+  final bool mostrarObs;
 
   /// Abre a tela de menstruações passadas. Nulo = só leitura.
   final VoidCallback? aoInformar;
@@ -33,14 +36,16 @@ class Previsoes extends StatelessWidget {
     final m = menstruacoes(registros);
     final ciclos = ciclosCompletos(m);
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Column(
         children: [
           const TabBar(
+            labelPadding: EdgeInsets.symmetric(horizontal: 6),
             tabs: [
               Tab(text: 'Previsão'),
               Tab(text: 'Ciclos'),
               Tab(text: 'Sintomas'),
+              Tab(text: 'Dados'),
             ],
           ),
           Expanded(
@@ -49,6 +54,7 @@ class Previsoes extends StatelessWidget {
                 _Aba(_previsao(m)),
                 _Aba(_ciclos(ciclos)),
                 _Aba([_Sintomas(MapaDeSintomas(registros, m))]),
+                AbaDados(registros: registros, mostrarObs: mostrarObs),
               ],
             ),
           ),

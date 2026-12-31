@@ -8,6 +8,7 @@ import '../dados/fabrica_io.dart'
     if (dart.library.js_interop) '../dados/fabrica_web.dart';
 import '../dados/remoto.dart';
 import '../tema.dart';
+import 'links.dart';
 import 'passadas.dart';
 import 'previsoes.dart';
 import 'registro.dart';
@@ -223,6 +224,17 @@ class _Ajustes extends StatelessWidget {
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _passadas(context, diario),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.share_outlined),
+                  title: const Text('Links de leitura'),
+                  subtitle: const Text(
+                    'Para médicos: criar, copiar, desligar e trocar a senha',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const TelaLinks()),
+                  ),
                 ),
                 const Divider(),
                 ListTile(

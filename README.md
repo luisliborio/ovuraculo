@@ -1,6 +1,6 @@
 # Ovuráculo
 
-Diário de ciclo menstrual: registra o dia em poucos segundos e, nas próximas versões, vai prever a próxima menstruação e a janela de ovulação.
+Diário de ciclo menstrual: registra o dia em poucos segundos e prevê a próxima menstruação e a ovulação, com a probabilidade de cada faixa de dias.
 
 É um site feito com [Flutter](https://flutter.dev) e [Supabase](https://supabase.com), que se instala na tela de início do iPhone. Dá para registrar sem internet, e o envio acontece depois.
 
@@ -8,7 +8,7 @@ As previsões são estimativas. **Não servem como método para evitar gravidez*
 
 ## Privacidade
 
-O código é público, mas os dados não. Nenhum registro de saúde, senha ou chave secreta fica neste repositório. Os dados ficam só no banco, protegidos por regras que deixam cada pessoa ver apenas o que é seu (veja `supabase/migrations`).
+O código é público, mas os dados não. Nenhum registro de saúde, senha ou chave secreta fica neste repositório. Os dados ficam só no banco, protegidos por regras que deixam cada pessoa ver apenas o que é seu (veja `supabase/migrations`). A dona dos registros pode criar links só de leitura, com senha, e desligá-los quando quiser.
 
 ## Estrutura
 

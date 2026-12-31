@@ -51,7 +51,7 @@ void main() {
             ),
           ),
         );
-        for (final aba in ['Previsão', 'Ciclos', 'Sintomas']) {
+        for (final aba in ['Previsão', 'Ciclos', 'Sintomas', 'Dados']) {
           await t.tap(find.text(aba));
           await t.pumpAndSettle();
           expect(t.takeException(), isNull, reason: aba);

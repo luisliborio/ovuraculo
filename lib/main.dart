@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
+import 'dados/compartilhamento.dart';
 import 'tema.dart';
 import 'telas/casca.dart';
 import 'telas/login.dart';
+import 'telas/visualizar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +22,13 @@ Future<void> main() async {
 class Ovuraculo extends StatelessWidget {
   const Ovuraculo({super.key});
 
+  Widget _inicio() {
+    if (!configurado) return const ConfigFaltando();
+    final token = tokenDoEndereco(Uri.base);
+    if (token != null) return TelaVisualizar(token: token);
+    return const PortaDeEntrada();
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -30,7 +39,13 @@ class Ovuraculo extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: tema(Brightness.light),
       darkTheme: tema(Brightness.dark),
-      home: configurado ? const PortaDeEntrada() : const ConfigFaltando(),
+      // O endereço do link (#v=...) não é uma rota do app: sempre começa pela
+      // tela inicial e decide abaixo o que mostrar.
+      onGenerateRoute: (_) =>
+          MaterialPageRoute<void>(builder: (_) => _inicio()),
+      onGenerateInitialRoutes: (_) => [
+        MaterialPageRoute<void>(builder: (_) => _inicio()),
+      ],
     );
   }
 }

@@ -21,3 +21,6 @@ const supabasePublishableKey = String.fromEnvironment(
 
 bool get configurado =>
     supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
+
+/// Versão publicada, para saber se o navegador já pegou a mais nova.
+const versao = String.fromEnvironment('VERSAO', defaultValue: 'de teste');

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config.dart';
+
 class TelaLogin extends StatefulWidget {
   const TelaLogin({super.key});
 
@@ -95,6 +97,12 @@ class _TelaLoginState extends State<TelaLogin> {
                   FilledButton(
                     onPressed: _enviando ? null : _entrar,
                     child: Text(_enviando ? 'Entrando…' : 'Entrar'),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Versão $versao',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),

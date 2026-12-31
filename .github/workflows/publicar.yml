@@ -28,7 +28,9 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-        run: tool/conferir_segredos.sh "$RUNNER_TEMP/supabase.env"
+        run: |
+          tool/conferir_segredos.sh "$RUNNER_TEMP/app.env"
+          sed -nE 's/^version: *([^+ ]+).*/VERSAO=\1/p' pubspec.yaml >> "$RUNNER_TEMP/app.env"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.3
@@ -36,7 +38,8 @@ jobs:
           cache: true
       - run: flutter pub get
       # Tudo servido pelo próprio site, para o app abrir sem internet.
-      - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" --dart-define-from-file="$RUNNER_TEMP/supabase.env"
+      - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" --dart-define-from-file="$RUNNER_TEMP/app.env"
+      - run: tool/marcar_versao.sh "$(sed -n 's/^VERSAO=//p' "$RUNNER_TEMP/app.env")"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

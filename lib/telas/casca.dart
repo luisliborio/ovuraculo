@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config.dart';
 import '../dados/diario.dart';
 import '../dados/fabrica_io.dart'
     if (dart.library.js_interop) '../dados/fabrica_web.dart';
@@ -239,6 +240,7 @@ class _Ajustes extends StatelessWidget {
                   title: const Text('Sair'),
                   onTap: aoSair,
                 ),
+                const ListTile(subtitle: Text('Versão $versao')),
               ],
             ),
           ),

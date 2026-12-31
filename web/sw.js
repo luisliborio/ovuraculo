@@ -3,15 +3,20 @@
 const CACHE = 'ovuraculo';
 const ESPERA = 5000;
 
+// O endereço sem "?v=...": cada arquivo tem uma só cópia guardada, a última.
+const semVersao = (url) => url.split('?')[0];
+
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 // Busca na internet; se falhar ou demorar demais, usa a cópia guardada.
 async function buscar(e) {
   const cache = await caches.open(CACHE);
-  const guardada = await cache.match(e.request, { ignoreSearch: true });
-  const rede = fetch(e.request).then((r) => {
-    if (r.ok) e.waitUntil(cache.put(e.request, r.clone()));
+  const guardada = await cache.match(semVersao(e.request.url));
+  // "no-cache": pergunta sempre ao site se mudou. Sem isso o navegador repete
+  // por 10 minutos o arquivo antigo, e uma versão nova parece não ter saído.
+  const rede = fetch(e.request, { cache: 'no-cache' }).then((r) => {
+    if (r.ok) e.waitUntil(cache.put(semVersao(e.request.url), r.clone()));
     return r;
   });
   if (!guardada) return rede;
@@ -28,7 +33,10 @@ self.addEventListener('message', (e) => {
   const guardar = async () => {
     const cache = await caches.open(CACHE);
     await Promise.all(e.data.map(async (u) => {
-      if (!(await cache.match(u))) await cache.add(u).catch(() => {});
+      const chave = semVersao(u);
+      if (await cache.match(chave)) return;
+      const r = await fetch(u).catch(() => null);
+      if (r?.ok) await cache.put(chave, r);
     }));
   };
   e.waitUntil(guardar());

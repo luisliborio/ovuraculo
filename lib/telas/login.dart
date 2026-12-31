@@ -31,6 +31,13 @@ class _TelaLoginState extends State<TelaLogin> {
         email: _email.text.trim(),
         password: _senha.text,
       );
+    } on AuthUnknownException {
+      // A resposta não veio do Supabase: endereço errado ou fora do ar.
+      setState(
+        () => _erro =
+            'O banco não respondeu como esperado. Tente de novo; se continuar, '
+            'confira o segredo SUPABASE_URL.',
+      );
     } on AuthException catch (e) {
       setState(
         () => _erro = e.code == 'invalid_credentials'

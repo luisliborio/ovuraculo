@@ -15,12 +15,6 @@ concurrency:
   group: publicar-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Endereço e chave publicável do Supabase: ficam em Settings > Secrets and variables > Actions.
-  DEFINES: >-
-    --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
-    --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-
 jobs:
   site:
     runs-on: ubuntu-latest
@@ -29,6 +23,12 @@ jobs:
       url: ${{ steps.tentativa.outputs.page_url || steps.segunda.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Endereço e chave publicável do Supabase: ficam em Settings > Secrets and variables > Actions.
+      - name: Conferir segredos
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: tool/conferir_segredos.sh "$RUNNER_TEMP/supabase.env"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.3
@@ -36,7 +36,7 @@ jobs:
           cache: true
       - run: flutter pub get
       # Tudo servido pelo próprio site, para o app abrir sem internet.
-      - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" $DEFINES
+      - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" --dart-define-from-file="$RUNNER_TEMP/supabase.env"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

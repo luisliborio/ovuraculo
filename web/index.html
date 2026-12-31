@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Diário de ciclo menstrual com previsões.">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fff8f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#181115" media="(prefers-color-scheme: dark)">
+
+  <!-- iPhone: site instalado na tela de início -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Ovuráculo">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <title>Ovuráculo</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { background: #fff8f9; }
+    @media (prefers-color-scheme: dark) { html, body { background: #181115; } }
+  </style>
+</head>
+<body>
+  <script>
+    if ('serviceWorker' in navigator) {
+      addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+      // Na primeira visita os arquivos chegam antes do sw.js: manda a lista
+      // para ele guardar, e o app já abre sem internet na vez seguinte.
+      addEventListener('flutter-first-frame', async () => {
+        const sw = (await navigator.serviceWorker.ready).active;
+        const arquivos = performance.getEntriesByType('resource')
+          .map((r) => r.name)
+          .filter((u) => u.startsWith(document.baseURI));
+        sw.postMessage([document.baseURI, ...arquivos]);
+      });
+    }
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

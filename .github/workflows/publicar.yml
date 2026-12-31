@@ -1,0 +1,52 @@
+name: Publicar
+
+# A cada mudança na main: gera o site (GitHub Pages).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Endereço e chave publicável do Supabase: ficam em Settings > Secrets and variables > Actions.
+  DEFINES: >-
+    --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+    --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.tentativa.outputs.page_url || steps.segunda.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Tudo servido pelo próprio site, para o app abrir sem internet.
+      - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" $DEFINES
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      # O GitHub às vezes demora a enxergar o arquivo recém-enviado.
+      - run: sleep 20
+      - id: tentativa
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.tentativa.outcome == 'failure'
+        run: sleep 60
+      - id: segunda
+        if: steps.tentativa.outcome == 'failure'
+        uses: actions/deploy-pages@v4

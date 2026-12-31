@@ -1,0 +1,35 @@
+// Deixa o app abrir sem internet. Só guarda os arquivos do próprio site: os
+// registros ficam no banco do aparelho e nunca passam por aqui.
+const CACHE = 'ovuraculo';
+const ESPERA = 5000;
+
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+
+// Busca na internet; se falhar ou demorar demais, usa a cópia guardada.
+async function buscar(e) {
+  const cache = await caches.open(CACHE);
+  const guardada = await cache.match(e.request, { ignoreSearch: true });
+  const rede = fetch(e.request).then((r) => {
+    if (r.ok) e.waitUntil(cache.put(e.request, r.clone()));
+    return r;
+  });
+  if (!guardada) return rede;
+  const demora = new Promise((ok) => setTimeout(() => ok(guardada), ESPERA));
+  return Promise.race([rede.catch(() => guardada), demora]);
+}
+
+self.addEventListener('fetch', (e) => {
+  const mesmoSite = new URL(e.request.url).origin === self.location.origin;
+  if (e.request.method === 'GET' && mesmoSite) e.respondWith(buscar(e));
+});
+
+self.addEventListener('message', (e) => {
+  const guardar = async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.all(e.data.map(async (u) => {
+      if (!(await cache.match(u))) await cache.add(u).catch(() => {});
+    }));
+  };
+  e.waitUntil(guardar());
+});

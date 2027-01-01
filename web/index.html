@@ -28,37 +28,29 @@
 <body>
   <script>
     if ('serviceWorker' in navigator) {
-      addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+      addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }));
       // Na primeira visita os arquivos chegam antes do sw.js: manda a lista
       // para ele guardar, e o app já abre sem internet na vez seguinte.
       addEventListener('flutter-first-frame', async () => {
         const sw = (await navigator.serviceWorker.ready).active;
         const arquivos = performance.getEntriesByType('resource')
           .map((r) => r.name)
-          .filter((u) => u.startsWith(document.baseURI));
-        sw.postMessage([document.baseURI, ...arquivos]);
+          .filter((u) => u.startsWith(document.baseURI) && u !== document.baseURI);
+        sw.postMessage(arquivos);
       });
     }
   </script>
-  <script>
-    // Ao voltar para o app, confere se saiu versão nova e, se saiu, recarrega.
-    // O app instalado no iPhone pode passar dias aberto sem recarregar sozinho.
-    {
-      const ver = async () => (await (await fetch('version.json', { cache: 'no-store' })).json()).version;
-      const aberta = document.documentElement.dataset.versao;
-      const conferir = async () => {
-        const nova = await ver().catch(() => aberta);
-        if (!aberta || nova === aberta || sessionStorage.recarregou === nova) return;
-        sessionStorage.recarregou = nova; // no máximo uma vez por versão
-        location.reload();
-      };
-      addEventListener('load', conferir);
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) conferir();
-      });
-    }
-  </script>
+  <script src="atualizar.js"></script>
   <script src="lembrete.js"></script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Página antiga depois de sair versão nova: o programa dela não existe mais
+    // no site, então abre com o atual.
+    const atual = () => {
+      const s = document.createElement('script');
+      s.src = 'flutter_bootstrap' + '.js';
+      document.body.append(s);
+    };
+  </script>
+  <script src="flutter_bootstrap.js" async onerror="atual()"></script>
 </body>
 </html>

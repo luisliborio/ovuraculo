@@ -16,8 +16,13 @@ async function buscar(e) {
   // "no-cache": pergunta sempre ao site se mudou. Sem isso o navegador repete
   // por 10 minutos o arquivo antigo, e uma versão nova parece não ter saído.
   const rede = fetch(e.request, { cache: 'no-cache' }).then((r) => {
-    if (r.ok) e.waitUntil(cache.put(semVersao(e.request.url), r.clone()));
-    return r;
+    // A página só é guardada depois que o app abriu (veja "message"): assim a
+    // cópia nunca aponta para um programa que ainda não foi baixado.
+    if (r.ok && e.request.mode !== 'navigate') {
+      e.waitUntil(cache.put(semVersao(e.request.url), r.clone()));
+    }
+    // Programa de uma versão que já saiu do site: vale a cópia guardada.
+    return r.ok ? r : guardada ?? r;
   });
   if (!guardada) return rede;
   const demora = new Promise((ok) => setTimeout(() => ok(guardada), ESPERA));
@@ -26,9 +31,13 @@ async function buscar(e) {
 
 self.addEventListener('fetch', (e) => {
   const mesmoSite = new URL(e.request.url).origin === self.location.origin;
-  if (e.request.method === 'GET' && mesmoSite) e.respondWith(buscar(e));
+  // "no-store" é a página procurando versão nova: a cópia guardada não serve.
+  if (e.request.method === 'GET' && mesmoSite && e.request.cache !== 'no-store') {
+    e.respondWith(buscar(e));
+  }
 });
 
+// O app abriu e manda a lista do que usou: guarda tudo para abrir sem internet.
 self.addEventListener('message', (e) => {
   const guardar = async () => {
     const cache = await caches.open(CACHE);
@@ -38,8 +47,20 @@ self.addEventListener('message', (e) => {
       const r = await fetch(u).catch(() => null);
       if (r?.ok) await cache.put(chave, r);
     }));
+    const pagina = await fetch(self.registration.scope, { cache: 'no-cache' });
+    if (!pagina.ok) return;
+    const versao = (await pagina.clone().text()).match(/data-versao="([\d.]+)"/)?.[1];
+    const url = (programa) => `${self.registration.scope}${programa}.${versao}.js`;
+    for (const p of ['flutter_bootstrap', 'main.dart']) {
+      if (versao && !(await cache.match(url(p)))) return;
+    }
+    await cache.put(self.registration.scope, pagina);
+    // Os programas das outras versões (main.dart.0.4.1.js) não servem mais.
+    for (const r of await cache.keys()) {
+      if (/\.\d+\.\d+\.\d+\.js$/.test(r.url) && !r.url.endsWith(`.${versao}.js`)) await cache.delete(r);
+    }
   };
-  e.waitUntil(guardar());
+  e.waitUntil(guardar().catch(() => {}));
 });
 
 // Lembrete diário. O iPhone exige que toda notificação recebida seja mostrada.

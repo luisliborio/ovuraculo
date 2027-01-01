@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
 import '../dados/aparelho_io.dart'
     if (dart.library.js_interop) '../dados/aparelho_web.dart';
+import '../dados/atualizacao_io.dart'
+    if (dart.library.js_interop) '../dados/atualizacao_web.dart';
 import '../dados/ciclos.dart';
 import '../dados/diario.dart';
 import '../dados/fabrica_io.dart'
@@ -130,6 +132,23 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
         _ => _Ajustes(diario: diario, lembretes: _lembretes, aoSair: _sair),
       },
     );
+  }
+}
+
+/// O app já procura sozinho ao abrir; isto é para quem quer conferir na hora.
+Future<void> _procurarVersao(BuildContext context) async {
+  final mensagens = ScaffoldMessenger.of(context);
+  void avisar(String s) => mensagens
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(s)));
+  avisar('Procurando…');
+  switch (await procurarVersao()) {
+    case 'nova':
+      aplicarVersao();
+    case 'atual':
+      avisar('Este já é o mais novo.');
+    default:
+      avisar('Não consegui conferir. Verifique a conexão.');
   }
 }
 
@@ -271,7 +290,12 @@ class _Ajustes extends StatelessWidget {
                   title: const Text('Sair'),
                   onTap: aoSair,
                 ),
-                const ListTile(subtitle: Text('Versão $versao')),
+                ListTile(
+                  leading: const Icon(Icons.system_update_outlined),
+                  title: const Text('Versão $versao'),
+                  subtitle: const Text('Toque para procurar uma mais nova'),
+                  onTap: () => _procurarVersao(context),
+                ),
               ],
             ),
           ),

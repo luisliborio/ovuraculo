@@ -18,7 +18,8 @@ O código é público, mas os dados não. Nenhum registro de saúde, senha ou ch
 | `lib/dados/` | Registro no aparelho e sincronização |
 | `lib/telas/` | Telas |
 | `supabase/migrations/` | Tabelas e regras de acesso do banco |
-| `web/sw.js` | Abre o app sem internet |
+| `supabase/functions/lembrete/` | Envia o lembrete diário (notificação) |
+| `web/sw.js` | Abre o app sem internet e mostra o lembrete |
 
 ## Configuração (uma vez)
 
@@ -26,7 +27,8 @@ O código é público, mas os dados não. Nenhum registro de saúde, senha ou ch
 2. **Usuário:** em *Authentication > Users*, clique em *Add user > Create new user* e marque *Auto Confirm User*.
 3. **Fechar cadastros:** em *Authentication > Sign In / Providers*, desligue *Allow new users to sign up*.
 4. **Segredos do GitHub:** em *Settings > Secrets and variables > Actions*, crie `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`.
-5. **Site:** em *Settings > Pages*, escolha *Source: GitHub Actions*.
+5. **Lembrete:** em *Edge Functions > Deploy a new function > Via Editor*, dê o nome `lembrete`, cole `supabase/functions/lembrete/index.ts` e publique. Depois, nos detalhes da função, desligue a verificação de JWT: quem pode enviar é conferido dentro dela, por um segredo que só o banco conhece.
+6. **Site:** em *Settings > Pages*, escolha *Source: GitHub Actions*.
 
 A cada mudança na branch `main`, o GitHub testa o código e publica o site.
 

@@ -2,12 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
+import '../dados/aparelho_io.dart'
+    if (dart.library.js_interop) '../dados/aparelho_web.dart';
 import '../dados/ciclos.dart';
 import '../dados/diario.dart';
 import '../dados/fabrica_io.dart'
     if (dart.library.js_interop) '../dados/fabrica_web.dart';
+import '../dados/lembretes.dart';
 import '../dados/remoto.dart';
 import '../tema.dart';
+import 'lembrete.dart';
 import 'links.dart';
 import 'passadas.dart';
 import 'previsoes.dart';
@@ -23,6 +27,7 @@ class Casca extends StatefulWidget {
 
 class _CascaState extends State<Casca> with WidgetsBindingObserver {
   Diario? _diario;
+  late final Lembretes _lembretes;
   late String _banco;
   int _aba = 0;
 
@@ -43,8 +48,10 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
       diario.dispose();
       return;
     }
+    _lembretes = Lembretes(aparelhoAtual(), LembretesSupabase(cliente));
     setState(() => _diario = diario);
     diario.sincronizar();
+    _lembretes.renovar();
   }
 
   /// Sai da conta e apaga a cópia local: o aparelho pode ser de outra pessoa.
@@ -76,6 +83,10 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
       );
       if (sair != true) return;
     }
+    try {
+      // Sem isto, o lembrete continuaria chegando depois de sair.
+      await _lembretes.desligar().timeout(const Duration(seconds: 5));
+    } catch (_) {}
     await diario.apagarLocal();
     try {
       // Os dados já foram apagados; aqui some o arquivo vazio. Outra aba
@@ -116,7 +127,7 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
             aoInformar: () => _passadas(context, diario),
           ),
         ),
-        _ => _Ajustes(diario: diario, aoSair: _sair),
+        _ => _Ajustes(diario: diario, lembretes: _lembretes, aoSair: _sair),
       },
     );
   }
@@ -185,8 +196,13 @@ class MolduraDoApp extends StatelessWidget {
 }
 
 class _Ajustes extends StatelessWidget {
-  const _Ajustes({required this.diario, required this.aoSair});
+  const _Ajustes({
+    required this.diario,
+    required this.lembretes,
+    required this.aoSair,
+  });
   final Diario diario;
+  final Lembretes lembretes;
   final Future<void> Function() aoSair;
 
   @override
@@ -214,6 +230,19 @@ class _Ajustes extends StatelessWidget {
                     tooltip: 'Sincronizar agora',
                     icon: const Icon(Icons.sync),
                     onPressed: diario.sincronizar,
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.notifications_outlined),
+                  title: const Text('Lembrete diário'),
+                  subtitle: const Text(
+                    'Uma notificação para não esquecer de registrar',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => TelaLembrete(lembretes: lembretes),
+                    ),
                   ),
                 ),
                 ListTile(

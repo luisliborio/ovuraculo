@@ -41,3 +41,26 @@ self.addEventListener('message', (e) => {
   };
   e.waitUntil(guardar());
 });
+
+// Lembrete diário. O iPhone exige que toda notificação recebida seja mostrada.
+self.addEventListener('push', (e) => {
+  let n = {};
+  try { n = e.data.json().notification; } catch { /* mostra o texto padrão */ }
+  e.waitUntil(self.registration.showNotification(n.title ?? 'Ovuráculo', {
+    body: n.body ?? 'Como foi hoje? Toque para registrar.',
+    tag: 'lembrete',
+    lang: 'pt-BR',
+    icon: 'icons/Icon-192.png',
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const abrir = async () => {
+    const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    // Uma aba com link de leitura (#v=...) não é o app.
+    const app = janelas.find((j) => !j.url.includes('#v='));
+    return app ? app.focus() : self.clients.openWindow(self.registration.scope);
+  };
+  e.waitUntil(abrir());
+});
